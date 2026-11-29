@@ -1,17 +1,26 @@
 from fastmcp import FastMCP
+from fastmcp.server.lifespan import lifespan
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
-from tools import LightDoc,Light,MailServiceDoc,MailService
-from contextlib import asynccontextmanager
+from DatabaseLayer import engine,SQLModel,create_hero,delete_hero,get_hero
+# from sqlmodel import SQLModel, Field, select
+# from sqlmodel.ext.asyncio.session import AsyncSession
+# from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 
-light_obj: LightDoc = Light()
+# DATABASE_URL = "sqlite+aiosqlite:///./heroes.db"
 
-@asynccontextmanager
-async def lifespan(server):
-    async with light_obj:
-        yield
+# engine = create_async_engine(DATABASE_URL, echo=False)
+# async_session_maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
-mcp = FastMCP("My MCP Server")
+
+@lifespan
+async def db_lifespan(server: FastMCP):  # <-- Add the 'server' parameter
+    async with engine.begin() as conn:
+        await conn.run_sync(SQLModel.metadata.create_all)
+    yield
+    await engine.dispose()
+
+mcp = FastMCP("My MCP Server",lifespan=db_lifespan)
 
 middleware = [
     Middleware(
@@ -29,13 +38,9 @@ middleware = [
 ]
 mcp.http_app(middleware=middleware)
 
-# light_obj: LightDoc = Light()
-mail_obj: MailServiceDoc = MailService()
-
-mcp.add_tool(light_obj.turn_control_light)
-mcp.add_tool(light_obj.get_status)
-mcp.add_tool(light_obj.blink_light)
-mcp.add_tool(mail_obj.send_html_email)
+mcp.add_tool(create_hero)
+mcp.add_tool(delete_hero)
+mcp.add_tool(get_hero)
 
 
 if __name__ == "__main__":

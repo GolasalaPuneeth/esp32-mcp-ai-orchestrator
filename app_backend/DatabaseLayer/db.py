@@ -1,21 +1,13 @@
-from collections.abc import AsyncGenerator
-from sqlalchemy.ext.asyncio import create_async_engine
-from sqlalchemy.orm import sessionmaker
-from sqlmodel import SQLModel, create_engine
+from sqlmodel import SQLModel, Field, select
 from sqlmodel.ext.asyncio.session import AsyncSession
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
+
 from dotenv import load_dotenv
 import os
 load_dotenv()
 
-DATABASE_URL=os.getenv('DATABASE_URL')
-SYNC_DATABASE_URL = os.getenv('SYNC_DATABASE_URL')
-async_engine = create_async_engine(DATABASE_URL, pool_pre_ping=True)
-engine = create_engine(SYNC_DATABASE_URL)
+# DATABASE_URL=os.getenv('DATABASE_URL')
+DATABASE_URL = "sqlite+aiosqlite:///./heroes.db"
 
-async def get_async_db_session() -> AsyncGenerator[AsyncSession, None]:
-    """FastAPI Dependency Injection for AsyncSession."""
-    async_session = sessionmaker(
-        bind=async_engine, class_=AsyncSession, expire_on_commit=False
-    )
-    async with async_session() as session:
-        yield session
+engine = create_async_engine(DATABASE_URL, echo=False)
+async_session_maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
