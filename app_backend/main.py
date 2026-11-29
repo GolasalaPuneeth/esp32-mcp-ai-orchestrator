@@ -3,15 +3,6 @@ from fastmcp.server.lifespan import lifespan
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from DatabaseLayer import engine,SQLModel,create_hero,delete_hero,get_hero
-# from sqlmodel import SQLModel, Field, select
-# from sqlmodel.ext.asyncio.session import AsyncSession
-# from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
-
-# DATABASE_URL = "sqlite+aiosqlite:///./heroes.db"
-
-# engine = create_async_engine(DATABASE_URL, echo=False)
-# async_session_maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
-
 
 @lifespan
 async def db_lifespan(server: FastMCP):  # <-- Add the 'server' parameter
