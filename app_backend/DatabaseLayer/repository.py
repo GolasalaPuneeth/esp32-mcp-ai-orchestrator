@@ -3,7 +3,6 @@ from .db import async_session_maker
 from sqlmodel import select
 from typing import Optional
 from fastmcp.tools import tool
-# from fastmcp.resources import resource
 
 @tool()
 async def create_hero(name: str, age: int, secret_name: str) -> dict:
