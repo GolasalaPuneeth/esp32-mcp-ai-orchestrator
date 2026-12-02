@@ -1,4 +1,5 @@
 from fastmcp import FastMCP
+from fastmcp.server.transforms import ResourcesAsTools
 from fastmcp.server.lifespan import lifespan
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
@@ -38,6 +39,7 @@ mcp.add_tool(app_obj.light_control)
 mcp.add_tool(app_obj.mail_tool)
 mcp.add_resource(app_obj.light_status)
 mcp.add_resource(app_obj.on_off_metrics)
+mcp.add_transform(ResourcesAsTools(mcp))
 
 
 if __name__ == "__main__":

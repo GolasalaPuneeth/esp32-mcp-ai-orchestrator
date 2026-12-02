@@ -89,11 +89,11 @@ class Tool(Itool):
         print("[LIGHT CONTROL] used",switch)
         return {"STATUS":switch}
 
-    @resource()
+    @resource("light://status")
     async def light_status(self):
         return {"STATUS": "IN IMPLIMENTATION"}
 
-    @resource()
+    @resource("light://metrics/{from_time}/{to_time}")
     async def on_off_metrics(self, from_time, to_time):
         return [from_time,to_time,"IN IMPLIMENTATION"]
 
