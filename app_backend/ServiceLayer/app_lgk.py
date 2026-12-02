@@ -1,11 +1,83 @@
 from abc import ABC, abstractmethod
+
+
 class Itool(ABC):
+    """Abstract contract for light, metrics, and email operations.
+
+    Concrete implementations must override every method in this interface.
+    These methods are asynchronous and may communicate with external systems
+    such as MQTT, a database, or an SMTP server.
+    """
+
     @abstractmethod
-    async def light_control(self,switch:bool):
+    async def light_control(self, switch: bool):
+        """Change the light state.
+
+        Args:
+            switch: ``True`` turns the light on; ``False`` turns it off.
+
+        Returns:
+            The implementation-specific result indicating whether the command
+            was accepted and/or completed.
+
+        Raises:
+            NotImplementedError: Always raised unless a subclass provides an
+                implementation.
+        """
         raise NotImplementedError
 
+    @abstractmethod
     async def light_status(self):
+        """Get the current status of the light.
+
+        Returns:
+            The implementation-specific light status. The concrete
+            implementation must define the exact status format.
+
+        Raises:
+            NotImplementedError: Always raised unless a subclass provides an
+                implementation.
+        """
         raise NotImplementedError
 
-    async def on_off_metrics(self, from_time:str, to_time:str):
+    @abstractmethod
+    async def on_off_metrics(self, from_time: str, to_time: str):
+        """Retrieve light on/off metrics within a requested time range.
+
+        Args:
+            from_time: Inclusive start of the reporting period. The concrete
+                implementation should document the accepted date/time format.
+            to_time: Inclusive end of the reporting period. The concrete
+                implementation should document the accepted date/time format.
+
+        Returns:
+            The implementation-specific metrics, typically grouped by
+            on/off events or time intervals.
+
+        Raises:
+            ValueError: If the implementation rejects malformed or
+                out-of-order time boundaries.
+            NotImplementedError: Always raised unless a subclass provides an
+                implementation.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
+    async def mail_tool(self, to_mail: str, subject: str, context: str):
+        """Send an email through the configured mail provider.
+
+        Args:
+            to_mail: Recipient email address.
+            subject: Email subject line.
+            context: Email body content. The concrete implementation determines
+                whether this value is plain text or HTML.
+
+        Returns:
+            The implementation-specific delivery result.
+
+        Raises:
+            ValueError: If the recipient or required message fields are invalid.
+            NotImplementedError: Always raised unless a subclass provides an
+                implementation.
+        """
         raise NotImplementedError
