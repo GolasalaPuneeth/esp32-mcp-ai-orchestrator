@@ -3,6 +3,8 @@ from fastmcp.server.lifespan import lifespan
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from DatabaseLayer import engine,SQLModel,create_hero,delete_hero,get_hero
+from ServiceLayer import Itool,Tool
+
 
 @lifespan
 async def db_lifespan(server: FastMCP):  # <-- Add the 'server' parameter
@@ -27,11 +29,15 @@ middleware = [
         expose_headers=["mcp-session-id"],
     )
 ]
+
+app_obj: Itool = Tool()
+
 mcp.http_app(middleware=middleware)
 
-mcp.add_tool(create_hero)
-mcp.add_tool(delete_hero)
-mcp.add_tool(get_hero)
+mcp.add_tool(app_obj.light_control)
+mcp.add_tool(app_obj.mail_tool)
+mcp.add_resource(app_obj.light_status)
+mcp.add_resource(app_obj.on_off_metrics)
 
 
 if __name__ == "__main__":

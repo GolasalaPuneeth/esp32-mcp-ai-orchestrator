@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
-
+from fastmcp.tools import tool
+from fastmcp.resources import resource
 
 class Itool(ABC):
     """Abstract contract for light, metrics, and email operations.
@@ -81,3 +82,21 @@ class Itool(ABC):
                 implementation.
         """
         raise NotImplementedError
+
+class Tool(Itool):
+    @tool()
+    async def light_control(self, switch):
+        print("[LIGHT CONTROL] used",switch)
+        return {"STATUS":switch}
+
+    @resource()
+    async def light_status(self):
+        return {"STATUS": "IN IMPLIMENTATION"}
+
+    @resource()
+    async def on_off_metrics(self, from_time, to_time):
+        return [from_time,to_time,"IN IMPLIMENTATION"]
+
+    @tool()
+    async def mail_tool(self, to_mail, subject, context):
+        return True
