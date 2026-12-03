@@ -7,7 +7,7 @@ import asyncio
 from dotenv import load_dotenv
 import os
 
-load_dotenv
+load_dotenv()
 
 class Itool(ABC):
     """Abstract contract for light, metrics, and email operations.
@@ -93,7 +93,7 @@ class Tool(Itool):
     def __init__(self):
         self.SENDER_EMAIL = os.getenv("SENDER_EMAIL")
         self.SMTP_HOST = os.getenv("SMTP_HOST")
-        self.SMTP_PORT = os.getenv("SMTP_PORT")
+        self.SMTP_PORT = int(os.getenv("SMTP_PORT", "1025"))
 
     @tool()
     async def light_control(self, switch):

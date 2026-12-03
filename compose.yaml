@@ -57,6 +57,8 @@ services:
       MP_SMTP_RELAY_AUTH: login
       MP_SMTP_RELAY_USERNAME: ${GMAIL_USERNAME}
       MP_SMTP_RELAY_PASSWORD: ${GMAIL_APP_PASSWORD}
+      MP_SMTP_RELAY_FWD_SMTP_ERRORS: "true"
+      MP_VERBOSE: "true"
   
 
   fastmcp_app:
@@ -65,6 +67,10 @@ services:
       - "8003:8003"
     volumes:
       - ./app_backend:/app
+    environment:
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SENDER_EMAIL: ${SENDER_EMAIL:-${GMAIL_USERNAME}}
 
   # fastmcp_inspector:
   #   build:
