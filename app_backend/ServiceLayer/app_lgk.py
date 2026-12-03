@@ -1,6 +1,10 @@
 from abc import ABC, abstractmethod
 from fastmcp.tools import tool
 from fastmcp.resources import resource
+from email.message import EmailMessage
+from dotenv import load_dotenv
+
+load_dotenv
 
 class Itool(ABC):
     """Abstract contract for light, metrics, and email operations.
@@ -84,6 +88,9 @@ class Itool(ABC):
         raise NotImplementedError
 
 class Tool(Itool):
+    def __init__(self):
+        self.SENDER_EMAIL = 
+
     @tool()
     async def light_control(self, switch):
         print("[LIGHT CONTROL] used",switch)
@@ -100,3 +107,28 @@ class Tool(Itool):
     @tool()
     async def mail_tool(self, to_mail, subject, context):
         return True
+
+    async def send_html_email(self,
+                              recipient: str,
+                              subject: str,
+                              html_content: str,
+                              ) -> bool:
+        """Send an HTML email via the local Mailpit SMTP server."""
+        message = EmailMessage()
+        message["From"] = SENDER_EMAIL
+        message["To"] = recipient
+        message["Subject"] = subject
+        message.set_content(html_content, subtype="html")
+
+        def _send() -> None:
+            with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
+                server.send_message(message)
+
+        try:
+            # smtplib is blocking, so run it in a thread to keep the event loop free.
+            await asyncio.to_thread(_send)
+            print(f"Email sent to Mailpit at {SMTP_HOST}:{SMTP_PORT}")
+            return True
+        except Exception as e:
+            print(f"Failed to send email: {e}")
+            return False
