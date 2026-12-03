@@ -70,25 +70,6 @@ class Itool(ABC):
         """
         raise NotImplementedError
 
-    @abstractmethod
-    async def mail_tool(self, to_mail: str, subject: str, context: str):
-        """Send an email through the configured mail provider.
-
-        Args:
-            to_mail: Recipient email address.
-            subject: Email subject line.
-            context: Email body content. The concrete implementation determines
-                whether this value is plain text or HTML.
-
-        Returns:
-            The implementation-specific delivery result.
-
-        Raises:
-            ValueError: If the recipient or required message fields are invalid.
-            NotImplementedError: Always raised unless a subclass provides an
-                implementation.
-        """
-        raise NotImplementedError
     
     @abstractmethod
     async def send_html_email(self,
@@ -127,9 +108,6 @@ class Tool(Itool):
     async def on_off_metrics(self, from_time, to_time):
         return [from_time,to_time,"IN IMPLIMENTATION"]
 
-    @tool()
-    async def mail_tool(self, to_mail, subject, context):
-        return True
 
     @tool()
     async def send_html_email(self,
