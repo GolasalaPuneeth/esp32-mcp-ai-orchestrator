@@ -2,7 +2,10 @@ from abc import ABC, abstractmethod
 from fastmcp.tools import tool
 from fastmcp.resources import resource
 from email.message import EmailMessage
+import smtplib
+import asyncio
 from dotenv import load_dotenv
+import os
 
 load_dotenv
 
@@ -86,10 +89,30 @@ class Itool(ABC):
                 implementation.
         """
         raise NotImplementedError
+    
+    @abstractmethod
+    async def send_html_email(self,
+                              recipient: str,
+                              subject: str,
+                              html_content: str,
+                              ) -> bool:
+        """Send an HTML email to a single recipient via the configured SMTP server.
 
+    Args:
+        recipient: Target email address of the recipient.
+        subject: Subject line of the email.
+        html_content: Raw HTML body sent as the email content.
+
+    Returns:
+        ``True`` if the email was sent successfully, ``False`` otherwise.
+        """
+        raise NotImplementedError
+    
 class Tool(Itool):
     def __init__(self):
-        self.SENDER_EMAIL = 
+        self.SENDER_EMAIL = os.getenv("SENDER_EMAIL")
+        self.SMTP_HOST = os.getenv("SMTP_HOST")
+        self.SMTP_PORT = os.getenv("SMTP_PORT")
 
     @tool()
     async def light_control(self, switch):
@@ -108,26 +131,26 @@ class Tool(Itool):
     async def mail_tool(self, to_mail, subject, context):
         return True
 
+    @tool()
     async def send_html_email(self,
                               recipient: str,
                               subject: str,
                               html_content: str,
                               ) -> bool:
-        """Send an HTML email via the local Mailpit SMTP server."""
         message = EmailMessage()
-        message["From"] = SENDER_EMAIL
+        message["From"] = self.SENDER_EMAIL
         message["To"] = recipient
         message["Subject"] = subject
         message.set_content(html_content, subtype="html")
 
         def _send() -> None:
-            with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
+            with smtplib.SMTP(self.SMTP_HOST, self.SMTP_PORT) as server:
                 server.send_message(message)
 
         try:
             # smtplib is blocking, so run it in a thread to keep the event loop free.
             await asyncio.to_thread(_send)
-            print(f"Email sent to Mailpit at {SMTP_HOST}:{SMTP_PORT}")
+            print(f"Email sent to Mailpit at {self.SMTP_HOST}:{self.SMTP_PORT}")
             return True
         except Exception as e:
             print(f"Failed to send email: {e}")
