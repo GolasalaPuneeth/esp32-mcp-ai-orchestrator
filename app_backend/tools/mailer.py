@@ -14,6 +14,7 @@ SMTP_HOST = os.getenv("SMTP_HOST", "mailpit")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "1025"))
 SENDER_EMAIL = os.getenv("SENDER_EMAIL", "puneeth3sprime@gmail.com")
 MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024  # 5 MB, measured after decoding
+SMTP_TIMEOUT_SECONDS = 30
 
 
 class MailServiceDoc(ABC):
@@ -105,7 +106,9 @@ class MailService(MailServiceDoc):
             )
 
         def _send():
-            with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
+            with smtplib.SMTP(
+                SMTP_HOST, SMTP_PORT, timeout=SMTP_TIMEOUT_SECONDS
+            ) as server:
                 server.send_message(message)
 
         try:
