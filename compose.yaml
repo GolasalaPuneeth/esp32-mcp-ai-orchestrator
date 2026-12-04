@@ -63,6 +63,10 @@ services:
 
   fastmcp_app:
     build: ./app_backend
+    init: true
+    restart: unless-stopped
+    depends_on:
+      - mailpit
     ports:
       - "8003:8003"
     volumes:
