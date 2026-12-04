@@ -2,6 +2,7 @@ import asyncio
 import base64
 import binascii
 import mimetypes
+import os
 import smtplib
 from abc import ABC, abstractmethod
 from email.message import EmailMessage
@@ -9,9 +10,9 @@ from pathlib import Path
 
 from fastmcp.tools import tool
 
-SMTP_HOST = "mailpit"
-SMTP_PORT = 1025
-SENDER_EMAIL = "puneeth3sprime@gmail.com"
+SMTP_HOST = os.getenv("SMTP_HOST", "mailpit")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "1025"))
+SENDER_EMAIL = os.getenv("SENDER_EMAIL", "puneeth3sprime@gmail.com")
 MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024  # 5 MB, measured after decoding
 
 
