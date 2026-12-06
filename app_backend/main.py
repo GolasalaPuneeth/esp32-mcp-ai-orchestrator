@@ -3,7 +3,7 @@ from fastmcp.server.transforms import ResourcesAsTools
 from fastmcp.server.lifespan import lifespan
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
-from DatabaseLayer import engine,SQLModel,create_hero,delete_hero,get_hero
+from DatabaseLayer import engine, SQLModel
 from ServiceLayer import Itool,Tool
 
 
