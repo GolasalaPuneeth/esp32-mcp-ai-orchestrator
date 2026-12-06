@@ -95,7 +95,7 @@ class MailService(MailServiceDoc):
                 print("Attachment error: file too large")
                 return False
 
-            file_name = Path(attachment_name).name  # drop any directory parts
+            file_name = Path(attachment_name.replace("\\", "/")).name
             mime_type, _ = mimetypes.guess_type(file_name)
             maintype, subtype = (mime_type or "application/octet-stream").split("/", 1)
             message.add_attachment(
