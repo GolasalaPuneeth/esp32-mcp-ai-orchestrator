@@ -6,6 +6,7 @@ import smtplib
 import asyncio
 from dotenv import load_dotenv
 import os
+from AppUtils import send_mqtt_command
 
 load_dotenv()
 
@@ -98,7 +99,7 @@ class Tool(Itool):
     @tool()
     async def light_control(self, switch):
         print("[LIGHT CONTROL] used",switch)
-        return {"STATUS":switch}
+        return await send_mqtt_command(str({"LIGHT":switch}))
 
     @resource("light://status")
     async def light_status(self):

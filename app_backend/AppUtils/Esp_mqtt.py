@@ -19,7 +19,7 @@ async def send_mqtt_command(
     """
     try:
         async with asyncio.timeout(3):
-            async with aiomqtt.Client(hostname="localhost", port=1883) as client:
+            async with aiomqtt.Client(hostname="mosquitto_mqtt", port=1883) as client:
                 await client.subscribe(ack_tpk)
                 await client.publish(pub_tpk, payload=payload)
 
