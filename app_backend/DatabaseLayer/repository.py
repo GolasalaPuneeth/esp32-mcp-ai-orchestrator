@@ -1,27 +1,41 @@
-from .models import Hero
+from .models import LightLog
 from .db import async_session_maker
 from sqlmodel import select
 from typing import Optional
 from fastmcp.tools import tool
+import datetime
 
 @tool()
-async def create_hero(name: str, age: int, secret_name: str) -> dict:
-    """Create a new hero in the database."""
+async def create_log(light_status:bool) -> dict:
+    """Create a new log in the database."""
     async with async_session_maker() as session:
-        hero = Hero(name=name, age=age, secret_name=secret_name)
-        session.add(hero)
+        light_log: LightLog = LightLog(light_status=light_status)
+        session.add(light_log)
         await session.commit()
-        await session.refresh(hero)
-        return hero.model_dump()
+        await session.refresh(light_log)
+        return True
 
 
 @tool()
-async def list_heroes() -> list[dict]:
-    """List all heroes in the database."""
+async def list_of_logs(
+    from_time: Optional[datetime.datetime | str] = None,
+    to_time: Optional[datetime.datetime | str] = None,
+) -> list[dict]:
+    """List logs in the database, optionally filtered between from_time and to_time."""
+    from_str = from_time.isoformat() if isinstance(from_time, datetime) else from_time
+    to_str = to_time.isoformat() if isinstance(to_time, datetime) else to_time
+
     async with async_session_maker() as session:
-        result = await session.exec(select(Hero))
-        heroes = result.all()
-        return [h.model_dump() for h in heroes]
+        stmt = select(LightLog)
+
+        if from_str is not None:
+            stmt = stmt.where(LightLog.date_time >= from_str)
+        if to_str is not None:
+            stmt = stmt.where(LightLog.date_time <= to_str)
+
+        result = await session.exec(stmt)
+        logs = result.all()
+        return [l.model_dump() for l in logs]
 
 
 tool()
