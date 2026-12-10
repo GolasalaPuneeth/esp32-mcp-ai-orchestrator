@@ -5,9 +5,7 @@ from typing import Optional
 from fastmcp.tools import tool
 import datetime
 
-@tool()
-async def create_log(light_status:bool) -> dict:
-    """Create a new log in the database."""
+async def create_log(light_status:str) -> dict:
     async with async_session_maker() as session:
         light_log: LightLog = LightLog(light_status=light_status)
         session.add(light_log)
@@ -16,14 +14,21 @@ async def create_log(light_status:bool) -> dict:
         return True
 
 
-@tool()
 async def list_of_logs(
     from_time: Optional[datetime.datetime | str] = None,
     to_time: Optional[datetime.datetime | str] = None,
 ) -> list[dict]:
     """List logs in the database, optionally filtered between from_time and to_time."""
-    from_str = from_time.isoformat() if isinstance(from_time, datetime) else from_time
-    to_str = to_time.isoformat() if isinstance(to_time, datetime) else to_time
+    from_str = (
+        from_time.isoformat()
+        if isinstance(from_time, datetime.datetime)
+        else from_time
+    )
+    to_str = (
+        to_time.isoformat()
+        if isinstance(to_time, datetime.datetime)
+        else to_time
+    )
 
     async with async_session_maker() as session:
         stmt = select(LightLog)
@@ -38,50 +43,49 @@ async def list_of_logs(
         return [l.model_dump() for l in logs]
 
 
-tool()
-async def get_hero(hero_id: int) -> dict:
-    """Get a single hero by ID."""
-    async with async_session_maker() as session:
-        hero = await session.get(Hero, hero_id)
-        if hero is None:
-            raise ValueError(f"Hero with id {hero_id} not found")
-        return hero.model_dump()
+# async def get_hero(hero_id: int) -> dict:
+#     """Get a single hero by ID."""
+#     async with async_session_maker() as session:
+#         hero = await session.get(Hero, hero_id)
+#         if hero is None:
+#             raise ValueError(f"Hero with id {hero_id} not found")
+#         return hero.model_dump()
 
 
-tool()
-async def update_hero(
-    hero_id: int,
-    name: Optional[str] = None,
-    age: Optional[int] = None,
-    secret_name: Optional[str] = None,
-) -> dict:
-    """Update an existing hero's fields. Only provided fields are updated."""
-    async with async_session_maker() as session:
-        hero = await session.get(Hero, hero_id)
-        if hero is None:
-            raise ValueError(f"Hero with id {hero_id} not found")
+# tool()
+# async def update_hero(
+#     hero_id: int,
+#     name: Optional[str] = None,
+#     age: Optional[int] = None,
+#     secret_name: Optional[str] = None,
+# ) -> dict:
+#     """Update an existing hero's fields. Only provided fields are updated."""
+#     async with async_session_maker() as session:
+#         hero = await session.get(Hero, hero_id)
+#         if hero is None:
+#             raise ValueError(f"Hero with id {hero_id} not found")
 
-        if name is not None:
-            hero.name = name
-        if age is not None:
-            hero.age = age
-        if secret_name is not None:
-            hero.secret_name = secret_name
+#         if name is not None:
+#             hero.name = name
+#         if age is not None:
+#             hero.age = age
+#         if secret_name is not None:
+#             hero.secret_name = secret_name
 
-        session.add(hero)
-        await session.commit()
-        await session.refresh(hero)
-        return hero.model_dump()
+#         session.add(hero)
+#         await session.commit()
+#         await session.refresh(hero)
+#         return hero.model_dump()
 
 
-tool()
-async def delete_hero(hero_id: int) -> dict:
-    """Delete a hero by ID."""
-    async with async_session_maker() as session:
-        hero = await session.get(Hero, hero_id)
-        if hero is None:
-            raise ValueError(f"Hero with id {hero_id} not found")
+# tool()
+# async def delete_hero(hero_id: int) -> dict:
+#     """Delete a hero by ID."""
+#     async with async_session_maker() as session:
+#         hero = await session.get(Hero, hero_id)
+#         if hero is None:
+#             raise ValueError(f"Hero with id {hero_id} not found")
 
-        await session.delete(hero)
-        await session.commit()
-        return {"deleted": hero_id, "status": "success"}
+#         await session.delete(hero)
+#         await session.commit()
+#         return {"deleted": hero_id, "status": "success"}

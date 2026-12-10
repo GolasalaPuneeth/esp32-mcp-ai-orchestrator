@@ -2,6 +2,7 @@ import aiomqtt
 import asyncio
 from dotenv import load_dotenv
 import os
+from DatabaseLayer import create_log
 
 load_dotenv()
 
@@ -25,7 +26,9 @@ async def send_mqtt_command(
 
                 async for message in client.messages:
                     if message.topic.matches(ack_tpk):
-                        return message.payload.decode(errors="replace")
+                        res = message.payload.decode(errors="replace")
+                        await create_log(res)
+                        return res
     except TimeoutError:
         return "Device not reachable"
     except aiomqtt.MqttError as error:

@@ -4,9 +4,11 @@ from fastmcp.resources import resource
 from email.message import EmailMessage
 import smtplib
 import asyncio
+from datetime import datetime
 from dotenv import load_dotenv
 import os
 from AppUtils import send_mqtt_command
+from DatabaseLayer import list_of_logs
 
 load_dotenv()
 
@@ -54,10 +56,10 @@ class Itool(ABC):
         """Retrieve light on/off metrics within a requested time range.
 
         Args:
-            from_time: Inclusive start of the reporting period. The concrete
-                implementation should document the accepted date/time format.
-            to_time: Inclusive end of the reporting period. The concrete
-                implementation should document the accepted date/time format.
+            from_time: Inclusive start of the reporting period, formatted as
+                ``"%d-%m-%Y %H:%M:%S"``.
+            to_time: Inclusive end of the reporting period, formatted as
+                ``"%d-%m-%Y %H:%M:%S"``.
 
         Returns:
             The implementation-specific metrics, typically grouped by
@@ -106,8 +108,13 @@ class Tool(Itool):
         return {"STATUS": "IN IMPLIMENTATION"}
 
     @resource("light://metrics/{from_time}/{to_time}")
-    async def on_off_metrics(self, from_time, to_time):
-        return [from_time,to_time,"IN IMPLIMENTATION"]
+    async def on_off_metrics(self, from_time: str, to_time: str):
+        date_format = "%d-%m-%Y %H:%M:%S"
+        start = datetime.strptime(from_time, date_format)
+        end = datetime.strptime(to_time, date_format)
+        if start > end:
+            raise ValueError("from_time must be earlier than or equal to to_time")
+        return await list_of_logs(start, end)
 
 
     @tool()
