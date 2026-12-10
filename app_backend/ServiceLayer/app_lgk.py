@@ -126,7 +126,7 @@ class Tool(Itool):
         return await list_of_logs(start, end)
 
     @resource("light://user_list/{user_name}")
-    async def user_list(self, user_name):
+    async def user_list(self, user_name: str):
         return await list_by_user(user_name)
     
     @tool()
