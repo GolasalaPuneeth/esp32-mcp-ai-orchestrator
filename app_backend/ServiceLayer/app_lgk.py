@@ -8,7 +8,7 @@ from datetime import datetime
 from dotenv import load_dotenv
 import os
 from AppUtils import send_mqtt_command
-from DatabaseLayer import list_of_logs
+from DatabaseLayer import list_of_logs,list_by_user
 
 load_dotenv()
 
@@ -91,6 +91,15 @@ class Itool(ABC):
         ``True`` if the email was sent successfully, ``False`` otherwise.
         """
         raise NotImplementedError
+
+    @abstractmethod
+    async def user_list(self, user_name:str):
+        """Return the logs associated with the specified user.
+
+        Args:
+            user_name: Name of the user whose logs should be listed.
+        """
+        raise NotImplementedError
     
 class Tool(Itool):
     def __init__(self):
@@ -116,7 +125,10 @@ class Tool(Itool):
             raise ValueError("from_time must be earlier than or equal to to_time")
         return await list_of_logs(start, end)
 
-
+    @resource("light://user_list/{user_name}")
+    async def user_list(self, user_name):
+        return await list_by_user(user_name)
+    
     @tool()
     async def send_html_email(self,
                               recipient: str,

@@ -42,6 +42,14 @@ async def list_of_logs(
         logs = result.all()
         return [l.model_dump() for l in logs]
 
+async def list_by_user(user_name:str): 
+    async with async_session_maker() as session:
+        stmt = select(LightLog).where(LightLog.person == user_name)
+        result = await session.exec(stmt)
+        user_logs = result.all()
+        if not user_logs:
+            return "user not found"
+        return [l.model_dump() for l in user_logs]
 
 # async def get_hero(hero_id: int) -> dict:
 #     """Get a single hero by ID."""
