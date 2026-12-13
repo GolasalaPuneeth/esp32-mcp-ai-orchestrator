@@ -109,6 +109,7 @@ class Tool(Itool):
 
     @tool()
     async def light_control(self, switch):
+        """Publish the requested light state and return the device response."""
         print("[LIGHT CONTROL] used",switch)
         return await send_mqtt_command(str({"LIGHT":switch}))
 
