@@ -115,6 +115,7 @@ class Tool(Itool):
 
     @resource("light://status")
     async def light_status(self):
+        """Return the status placeholder until device status reporting is wired up."""
         return {"STATUS": "IN IMPLIMENTATION"}
 
     @resource("light://metrics/{from_time}/{to_time}")
