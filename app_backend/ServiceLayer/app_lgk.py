@@ -148,7 +148,6 @@ class Tool(Itool):
                 server.send_message(message)
 
         try:
-            # smtplib is blocking, so run it in a thread to keep the event loop free.
             await asyncio.to_thread(_send)
             print(f"Email sent to Mailpit at {self.SMTP_HOST}:{self.SMTP_PORT}")
             return True
