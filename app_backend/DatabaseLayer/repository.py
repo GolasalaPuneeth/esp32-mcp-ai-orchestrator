@@ -86,14 +86,3 @@ async def list_by_user(user_name:str):
 #         return hero.model_dump()
 
 
-# tool()
-# async def delete_hero(hero_id: int) -> dict:
-#     """Delete a hero by ID."""
-#     async with async_session_maker() as session:
-#         hero = await session.get(Hero, hero_id)
-#         if hero is None:
-#             raise ValueError(f"Hero with id {hero_id} not found")
-
-#         await session.delete(hero)
-#         await session.commit()
-#         return {"deleted": hero_id, "status": "success"}
