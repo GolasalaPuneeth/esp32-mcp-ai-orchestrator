@@ -24,6 +24,7 @@ A simple step-by-step guide for installing, configuring, uploading, and testing 
 1. Open **Arduino IDE**.
 2. Go to **File → Preferences**.
 3. Add this URL to **Additional Boards Manager URLs**:
+```
 
 ```text
 https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
