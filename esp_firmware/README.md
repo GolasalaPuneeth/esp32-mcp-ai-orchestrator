@@ -1,36 +1,3 @@
-I’ll map the firmware setup and flashing details first, then provide an accurate README draft.
-
-Read 
-Completed with input: {
-  "path": "/home/ubuntu/esp32-mcp-ai-orchestrator/esp_firmware/README.md"
-}
-
-Read 
-Completed with input: {
-  "path": "/home/ubuntu/esp32-mcp-ai-orchestrator/esp_firmware/ESP_Firmware.cpp"
-}
-
-Read 
-Completed with input: {
-  "path": "/home/ubuntu/esp32-mcp-ai-orchestrator/README.md"
-}
-
-Read 
-Completed with input: {
-  "path": "/home/ubuntu/esp32-mcp-ai-orchestrator/compose.yaml"
-}
-
-Read 
-Completed with input: {
-  "path": "/home/ubuntu/esp32-mcp-ai-orchestrator/mosquitto_mqtt/config/mosquitto.conf"
-}
-
-Search for `esp/light|esp/ack|esp32`
-
-Search for `platformio|Arduino|ESP32`
-
-I’m in read-only mode, so I can’t apply the change directly. Replace `esp_firmware/README.md` with:
-
 ```markdown
 # ⚡ ESP32 Firmware Installation & Flashing Guide
 
