@@ -90,7 +90,7 @@ Set the MQTT server to the host computer's local IP address:
 
 ```cpp
 const char* MQTT_SERVER = "192.168.1.50";
-const int MQTT_PORT = 1883;
+const int   MQTT_PORT   = 1883;
 ```
 
 > 🖥️ Find the host IP with `ipconfig` on Windows or `ip a` on Linux.
@@ -255,7 +255,7 @@ docker compose ps mqtt
 ## ✅ MQTT Reference
 
 | Command | Example payload |
-|---|---|
+| :--- | :--- |
 | Turn on | `{"LIGHT":"ON"}` |
 | Turn off | `{"LIGHT":"OFF"}` |
 | Check status | `{"LIGHT":"STATUS"}` |
@@ -264,7 +264,7 @@ docker compose ps mqtt
 **Topics**
 
 | Purpose | Topic |
-|---|---|
+| :--- | :--- |
 | ESP32 commands | `esp/light` |
 | ESP32 acknowledgements | `esp/ack` |
 ```
