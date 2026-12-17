@@ -37,9 +37,11 @@ mcp.http_app(middleware=middleware)
 
 mcp.add_tool(app_obj.light_control)
 mcp.add_tool(app_obj.send_html_email)
+mcp.add_tool(app_obj.light_blink)
 mcp.add_resource(app_obj.light_status)
 mcp.add_resource(app_obj.on_off_metrics)
 mcp.add_resource(app_obj.user_list)
+
 mcp.add_transform(ResourcesAsTools(mcp))
 
 

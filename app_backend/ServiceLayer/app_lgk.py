@@ -52,6 +52,29 @@ class Itool(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def light_blink(self, no_time: int) -> str:
+        """Blink the light a specified number of times.
+
+        Args:
+            no_time: Number of on/off blink cycles to perform.
+
+        Returns:
+            The concrete implementation's response or acknowledgement.
+            The firmware normally returns the final device status.
+
+        Raises:
+            ValueError: If ``no_time`` is negative or invalid.
+            NotImplementedError: If a subclass does not implement this method.
+
+        Note:
+            The concrete implementation should publish ``{"BLINK": no_time}``
+            to the MQTT light topic. Each cycle lasts approximately 400 ms:
+            200 ms on and 200 ms off. The previous light state should be
+            restored after blinking.
+        """
+        raise NotImplementedError
+    
+    @abstractmethod
     async def on_off_metrics(self, from_time: str, to_time: str):
         """Retrieve light on/off metrics within a requested time range.
 
@@ -114,6 +137,10 @@ class Tool(Itool):
         if switch:
             return await send_mqtt_command(str({"LIGHT":"ON"}))
         return await send_mqtt_command(str({"LIGHT":"OFF"}))
+
+    @tool()
+    async def light_blink(self, no_time):
+        return await send_mqtt_command(str({"LIGHT":no_time}))
 
     @resource("light://status")
     async def light_status(self):
