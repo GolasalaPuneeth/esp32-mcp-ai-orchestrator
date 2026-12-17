@@ -140,7 +140,7 @@ class Tool(Itool):
 
     @tool()
     async def light_blink(self, no_time):
-        return await send_mqtt_command(str({"LIGHT":no_time}))
+        return await send_mqtt_command(str({"BLINK":no_time}))
 
     @resource("light://status")
     async def light_status(self):
