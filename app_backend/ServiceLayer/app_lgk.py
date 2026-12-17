@@ -111,12 +111,14 @@ class Tool(Itool):
     async def light_control(self, switch):
         """Publish the requested light state and return the device response."""
         print("[LIGHT CONTROL] used",switch)
-        return await send_mqtt_command(str({"LIGHT":switch}))
+        if switch:
+            return await send_mqtt_command(str({"LIGHT":"ON"}))
+        return await send_mqtt_command(str({"LIGHT":"OFF"}))
 
     @resource("light://status")
     async def light_status(self):
         """Return the status placeholder until device status reporting is wired up."""
-        return {"STATUS": "IN IMPLIMENTATION"}
+        return await send_mqtt_command(str({"LIGHT":"STATUS"}))
 
     @resource("light://metrics/{from_time}/{to_time}")
     async def on_off_metrics(self, from_time: str, to_time: str):
