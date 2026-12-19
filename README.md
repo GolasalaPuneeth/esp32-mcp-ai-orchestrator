@@ -1,171 +1,317 @@
-# 🚀 Omni-Channel MCP Gateway: ESP32 IoT, Database & Email Orchestration
+# Omni-Channel MCP Gateway
 
-A containerized **Model Context Protocol (MCP)** demonstration project showcasing how AI agents can orchestrate cross-domain workflows—controlling physical **ESP32 hardware**, logging audit trails in **PostgreSQL**, and dispatching automated **SMTP email reports**—all from a single natural language prompt.
+This project demonstrates an end-to-end **Model Context Protocol (MCP)** workflow across ESP32 hardware, MQTT, PostgreSQL, and SMTP.
 
----
+An MCP-capable AI client can use the FastMCP gateway to:
 
-## 🏗️ System Architecture
+- Turn an ESP32 LED on or off.
+- Blink the LED a specified number of times.
+- Query the LED status.
+- Retrieve and filter database metrics.
+- Retrieve logs for a named user.
+- Send HTML email through a local SMTP server.
+
+The Docker Compose stack starts the MCP server and inspector, MQTT broker, PostgreSQL database, pgAdmin, and Mailpit.
+
+## Architecture
 
 ```mermaid
 flowchart TD
-    User(["👤 User Prompt<br/><i>'Blink the LED, log the action, and email me an audit report'</i>"])
+    User["AI client or MCP Inspector"]
 
-    subgraph Host["💻 Host Machine"]
-        AI["🤖 AI Client (Claude Desktop / VS Code)<br/><i>Coordinates multi-domain MCP tool calls</i>"]
-        Browser["🌐 Browser<br/><i>MCP Inspector UI (Port 6274)</i>"]
+    subgraph Docker["Docker Compose"]
+        MCP["FastMCP server<br/>Port 8003"]
+        Inspector["MCP Inspector<br/>Port 6274"]
+        MQTT["Mosquitto MQTT<br/>Port 1883"]
+        DB["PostgreSQL<br/>Port 5432"]
+        PG["pgAdmin<br/>Port 5050"]
+        Mail["Mailpit SMTP and inbox<br/>1025 / 8025"]
     end
 
-    subgraph Docker["🐳 Docker Compose Ecosystem"]
-        MCP["⚡ Python FastMCP Server (Port 8000)<br/><i>Unified Streamable HTTP MCP Gateway (/mcp)</i>"]
-        Inspector["🔎 MCP Inspector<br/><i>Browser-based tool and resource explorer</i>"]
+    ESP["ESP32<br/>LED on GPIO 2"]
 
-        subgraph DataLayer["Persistence & Messaging"]
-            MQTT["📡 Mosquitto MQTT<br/><i>IoT Bus (Port 1883)</i>"]
-            DB[("🗄️ PostgreSQL<br/><i>Audit & Telemetry Logs</i>")]
-            SMTP["✉️ Mailpit SMTP<br/><i>Email Relay (Port 1025 | UI: 8025)</i>"]
-        end
-
-        MCP ==>|"1. Publish Command"| MQTT
-        MCP <-->|"2. Read/Write Audit Logs"| DB
-        MCP -->|"3. Dispatch Report"| SMTP
-        Inspector -->|"Connect to /mcp"| MCP
-    end
-
-    subgraph Hardware["🔌 Physical Edge Hardware"]
-        ESP["📟 ESP32 DevKit (Wi-Fi)<br/><i>Non-blocking GPIO 2 Toggle</i>"]
-        LED(("💡 Onboard LED<br/>(GPIO 2)"))
-
-        ESP --- LED
-    end
-
-    User <==>|"Natural Language Workflow"| AI
-    AI <==>|"MCP Protocol (HTTP /mcp)"| MCP
-    Browser -->|"Open Inspector UI"| Inspector
-    MQTT ==>|"Topic: esp32/command"| ESP
-    ESP -.->|"Topic: esp32/status"| MQTT
-
-    classDef userStyle fill:#f8f9fa,stroke:#343a40,stroke-width:2px,color:#212529;
-    classDef aiStyle fill:#2b2d42,stroke:#8d99ae,stroke-width:2px,color:#fff;
-    classDef dockerStyle fill:#0db7ed,stroke:#086dd7,stroke-width:2px,color:#fff;
-    classDef dbStyle fill:#3a86ff,stroke:#1d3557,stroke-width:2px,color:#fff;
-    classDef hwStyle fill:#e63946,stroke:#1d3557,stroke-width:2px,color:#fff;
-    classDef ledStyle fill:#ffb703,stroke:#fb8500,stroke-width:2px,color:#000;
-
-    class User userStyle;
-    class AI,Browser aiStyle;
-    class MCP,Inspector dockerStyle;
-    class MQTT,DB,SMTP dbStyle;
-    class ESP hwStyle;
-    class LED ledStyle;
+    User --> MCP
+    User --> Inspector
+    Inspector --> MCP
+    MCP --> MQTT
+    MQTT --> ESP
+    ESP -->|"esp/ack"| MQTT
+    MQTT --> MCP
+    MCP --> DB
+    MCP --> Mail
+    PG --> DB
 ```
 
----
+## MCP Capabilities
 
-## ✨ Exposed MCP Capabilities
+### Tools
 
-| Domain | Type | Name | Description |
-| :--- | :--- | :--- | :--- |
-| **IoT (ESP32)** | Tool | `set_led_state(state)` | Controls the ESP32 onboard LED (`ON`, `OFF`, or `BLINK`) via MQTT. |
-| **IoT (ESP32)** | Resource | `esp32://device/state` | Returns live connectivity status and current GPIO state. |
-| **Database** | Tool | `get_command_history(limit)` | Queries PostgreSQL for recent hardware execution logs. |
-| **Email (SMTP)** | Tool | `send_device_report(email)` | Compiles live telemetry + DB history into an email via SMTP. |
+| Name | Parameters | Description |
+|---|---|---|
+| `light_control` | `switch: boolean` | Publishes `{"LIGHT":"ON"}` or `{"LIGHT":"OFF"}` to the MQTT command topic. |
+| `light_blink` | `no_time: integer` | Publishes `{"BLINK":no_time}` to the MQTT command topic. |
+| `send_html_email` | `recipient`, `subject`, `html_content` | Sends an HTML email through the configured SMTP server. |
 
----
+### Resources
 
-## 🛠️ Quick Start Guide
+| URI | Parameters | Description |
+|---|---|---|
+| `light://status` | None | Requests the current tracked light state from the ESP32. |
+| `light://metrics/{from_time}/{to_time}` | `DD-MM-YYYY HH:MM:SS` values | Queries database logs within an inclusive time range. |
+| `light://user_list/{user_name}` | User name | Queries database logs for a named user. |
 
-### 1. Start the Docker Infrastructure
-Clone the repository and spin up the FastMCP server, MCP Inspector, Mosquitto MQTT broker, PostgreSQL database, and Mailpit SMTP server:
+The resources are also exposed as tools by the `ResourcesAsTools` transform.
+
+## Prerequisites
+
+- Docker Engine with Docker Compose
+- ESP32 development board
+- USB data cable
+- Arduino IDE or PlatformIO
+- A Wi-Fi network that the ESP32 can reach
+- A LAN route between the ESP32 and the Docker host
+
+## Start the Docker Infrastructure
+
+From the repository root:
 
 ```bash
-git clone https://github.com/GolasalaPuneeth/esp32-mcp-ai-orchestrator.git
-cd esp32-mcp-ai-orchestrator
 docker compose up --build -d
+docker compose ps
 ```
 
-Verify that all services are running on your local machine:
-* **MCP Endpoint:** `http://localhost:8000/mcp`
-* **MCP Inspector:** `http://localhost:6274/`
-* **Mailpit Web Inbox (Inspect sent emails):** `http://localhost:8025`
-* **MQTT Broker:** `localhost:1883`
+The compose services expose:
 
-### 2. Test the MCP Server with MCP Inspector
-MCP Inspector is started by Docker Compose, so you do not need to run an `npx` command on your host machine.
+| Service | Address |
+|---|---|
+| FastMCP | `http://localhost:8003/mcp` |
+| MCP Inspector | `http://localhost:6274` |
+| MQTT broker | `localhost:1883` |
+| PostgreSQL | `localhost:5432` |
+| pgAdmin | `http://localhost:5050` |
+| Mailpit inbox | `http://localhost:8025` |
+| Mailpit SMTP | `localhost:1025` |
 
-1. Open **[http://localhost:6274/](http://localhost:6274/)** in your browser.
-2. In the Inspector, select **Streamable HTTP** as the transport, enter `http://localhost:8000/mcp` as the server URL, and connect.
-3. Open the **Tools** tab to inspect and call the available tools. Use the **Resources** tab to inspect available resources.
+PostgreSQL and pgAdmin use the credentials currently configured in `compose.yaml`. Change these credentials before exposing the stack outside a trusted local network.
 
-> **Note:** Tool calls can affect your ESP32 hardware, write to the database, or send email. Test only with actions and email addresses you intend to use. The ESP32 must be powered on and connected to the MQTT broker for hardware commands to reach it.
+## Required Environment Variables
 
-### 3. Flash the ESP32 Firmware
-1. Open `firmware/esp32_mcp_client.ino` in the Arduino IDE or PlatformIO.
-2. Update your Wi-Fi credentials and set `mqtt_server` to your host machine's local IPv4 address (e.g., `192.168.1.50`).
-3. Flash the firmware to your ESP32 DevKit and verify the connection in the Serial Monitor (`115200 baud`).
+The FastMCP container needs values for the database, MQTT topics, and SMTP sender. Add the following entries to `compose.yaml` under `fastmcp_app.environment`, or provide equivalent container environment variables:
 
----
+```yaml
+environment:
+  DATABASE_URL: postgresql+asyncpg://postgres:Admin123@db:5432/mcp_base
+  TOPIC_PUB: esp/light
+  TOPIC_ACK: esp/ack
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  SENDER_EMAIL: noreply@example.com
+```
 
-## 🔌 Connecting Your AI Client
+Optional Gmail relay values for Mailpit can be stored in a root `.env` file:
 
-### Option A: Claude Desktop (`claude_desktop_config.json`)
+```dotenv
+GMAIL_USERNAME=your-account@gmail.com
+GMAIL_APP_PASSWORD=your-gmail-app-password
+SENDER_EMAIL=noreply@example.com
+```
 
-Claude Desktop uses `mcp-remote` to bridge local stdio transport to your containerized HTTP MCP server.
+Do not commit real credentials.
 
-1. Open your Claude Desktop configuration file:
-   * **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
-   * **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
-2. Add the following configuration (replace `<host>` and `<port>` with `localhost` and `8000` if running locally):
+After changing `compose.yaml`, recreate the stack:
+
+```bash
+docker compose up --build -d --force-recreate
+```
+
+## Flash the ESP32
+
+Open `esp_firmware/ESP_Firmware.cpp` in Arduino IDE or PlatformIO.
+
+Set your Wi-Fi credentials:
+
+```cpp
+const char* WIFI_SSID     = "YOUR_WIFI_SSID";
+const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
+```
+
+Set `MQTT_SERVER` to the LAN IP address of the computer running Docker:
+
+```cpp
+const char* MQTT_SERVER = "192.168.1.50";
+const int   MQTT_PORT   = 1883;
+```
+
+Do not use `localhost` or `127.0.0.1` inside the firmware. From the ESP32's network perspective, those addresses refer to the ESP32 itself.
+
+The firmware uses:
+
+| Purpose | Topic or value |
+|---|---|
+| Commands | `esp/light` |
+| Device acknowledgement | `esp/ack` |
+| LED pin | GPIO 2 |
+| Serial baud rate | `115200` |
+
+Detailed Arduino IDE and PlatformIO instructions are available in [`esp_firmware/README.md`](esp_firmware/README.md).
+
+## Test with MCP Inspector
+
+1. Open `http://localhost:6274`.
+2. Choose **Streamable HTTP**.
+3. Enter `http://localhost:8003/mcp` as the server URL.
+4. Connect to the server.
+5. Open the **Tools** tab to call `light_control`, `light_blink`, or `send_html_email`.
+6. Open the **Resources** tab to inspect `light://status` and the resource templates.
+
+The ESP32 must be powered on and connected to the MQTT broker for hardware commands to receive an acknowledgement.
+
+## Connect an AI Client
+
+### Claude Desktop
+
+Claude Desktop can use `mcp-remote` to connect to the HTTP server:
 
 ```json
 {
   "mcpServers": {
-    "esp32-omni-gateway": {
+    "esp32-mcp-gateway": {
       "command": "npx",
       "args": [
         "-y",
         "mcp-remote",
-        "http://localhost:8000/mcp"
+        "http://localhost:8003/mcp"
       ]
     }
   }
 }
 ```
-3. Completely restart **Claude Desktop**. Look for the hammer/tools icon (`🔨`) to confirm your MCP tools are active.
 
----
+Restart Claude Desktop after saving the configuration.
 
-### Option B: VS Code (`mcp.json` / `mcp-config.json`)
+### VS Code
 
-VS Code supports direct HTTP connections to MCP servers without requiring an `npx` proxy wrapper.
-
-1. Open your workspace or user MCP configuration file (`.vscode/mcp.json` or your global `mcp-config.json`).
-2. Add the server definition:
+Add an HTTP server to `.vscode/mcp.json`:
 
 ```json
 {
-  "mcpServers": {
-    "esp32-omni-gateway": {
-      "tools": [
-        "*"
-      ],
+  "servers": {
+    "esp32-mcp-gateway": {
       "type": "http",
-      "url": "http://localhost:8000/mcp"
+      "url": "http://localhost:8003/mcp"
     }
   }
 }
 ```
-3. Reload the VS Code window (`Ctrl+Shift+P` -> `Developer: Reload Window`) and open Copilot Chat in **Agent Mode** to start invoking tools.
 
----
+Reload the VS Code window and open Copilot Chat in Agent Mode.
 
-## 🧪 Example Prompts to Try
+## Example Prompts
 
-Once connected, test multi-domain orchestration with a single prompt:
+- **Hardware control:** `Turn on the ESP32 LED, then report the current light status.`
+- **Blink:** `Blink the ESP32 LED 3 times.`
+- **Database:** `Show the metrics for light events from 19-12-2026 00:00:00 to 19-12-2026 23:59:59.`
+- **Email:** `Send an HTML status report to admin@example.com with subject "ESP32 Status".`
+- **Cross-domain:** `Turn on the ESP32 LED, query the latest metrics, and send an HTML status report to admin@example.com.`
 
-* **Hardware Control:**
-  > *"Check if the ESP32 is online, then set the onboard LED to BLINK mode."*
-* **Database Audit:**
-  > *"Show me the last 5 commands executed on the ESP32 from the PostgreSQL database."*
-* **Full Cross-Domain Workflow (IoT + DB + Email):**
-  > *"Turn ON the ESP32 LED, verify its updated state, query the recent command history, and email a full system status report to admin@example.com."*
-  *(Open `http://localhost:8025` in your browser to view the email captured by Mailpit!)*
+Open `http://localhost:8025` to inspect email captured by Mailpit.
+
+## MQTT Command Reference
+
+Publish commands to `esp/light`:
+
+| Action | Payload |
+|---|---|
+| Turn on | `{"LIGHT":"ON"}` |
+| Turn off | `{"LIGHT":"OFF"}` |
+| Query status | `{"LIGHT":"STATUS"}` |
+| Blink three times | `{"BLINK":3}` |
+
+Monitor acknowledgements:
+
+```bash
+docker exec mosquitto_mqtt mosquitto_sub -h localhost -t esp/ack -v
+```
+
+## pgAdmin
+
+Open `http://localhost:5050` and sign in with:
+
+- Email: `admin@example.com`
+- Password: `admin123`
+
+Register a PostgreSQL server with:
+
+- Host: `db`
+- Port: `5432`
+- Database: `mcp_base`
+- Username: `postgres`
+- Password: `Admin123`
+
+Use secure credentials before deployment outside a local trusted environment.
+
+## Troubleshooting
+
+### MCP server is unreachable
+
+```bash
+docker compose ps
+docker compose logs fastmcp_app
+curl -I http://localhost:8003/mcp
+```
+
+Confirm the MCP client uses port `8003`, not `8000`.
+
+### The ESP32 is not reachable
+
+- Confirm the ESP32 and Docker host are on the same LAN or have a working route.
+- Set `MQTT_SERVER` to the Docker host's LAN address.
+- Confirm Mosquitto is running with `docker compose ps mqtt`.
+- Confirm port `1883` is reachable.
+- Open the ESP32 Serial Monitor at `115200` baud.
+
+### MQTT commands return `Device not reachable`
+
+- Subscribe to the acknowledgement topic:
+
+  ```bash
+  docker exec mosquitto_mqtt mosquitto_sub -h localhost -t esp/ack -v
+  ```
+
+- Publish a test command:
+
+  ```bash
+  docker exec mosquitto_mqtt mosquitto_pub -h localhost -t esp/light -m '{"LIGHT":"ON"}'
+  ```
+
+- Verify the ESP32 firmware uses `esp/light` and `esp/ack`.
+
+### Database connection fails
+
+Verify `DATABASE_URL` is available inside `fastmcp_app` and points to the `db` Compose service:
+
+```text
+postgresql+asyncpg://postgres:Admin123@db:5432/mcp_base
+```
+
+Check the service logs:
+
+```bash
+docker compose logs db fastmcp_app
+```
+
+## Stop the Stack
+
+```bash
+docker compose down
+```
+
+To remove PostgreSQL and application volumes as well:
+
+```bash
+docker compose down -v
+```
+
+## License
+
+This project is released under the [Unlicense](LICENSE).
