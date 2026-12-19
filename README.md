@@ -16,30 +16,66 @@ The Docker Compose stack starts the MCP server and inspector, MQTT broker, Postg
 ## Architecture
 
 ```mermaid
-flowchart TD
-    User["AI client or MCP Inspector"]
 
-    subgraph Docker["Docker Compose"]
-        MCP["FastMCP server<br/>Port 8003"]
-        Inspector["MCP Inspector<br/>Port 6274"]
-        MQTT["Mosquitto MQTT<br/>Port 1883"]
-        DB["PostgreSQL<br/>Port 5432"]
-        PG["pgAdmin<br/>Port 5050"]
-        Mail["Mailpit SMTP and inbox<br/>1025 / 8025"]
+flowchart TB
+    %% Client Layer
+    subgraph CLIENT["🧑‍💻 CLIENT LAYER"]
+        direction LR
+        USER["AI Client"]
+        INSPECTOR["MCP Inspector<br/>:6274"]
     end
 
-    ESP["ESP32<br/>LED on GPIO 2"]
+    %% Application Layer
+    subgraph APP["⚙️ APPLICATION LAYER"]
+        MCP["FastMCP Server<br/>:8003<br/><b>Tools & Resources</b>"]
+    end
 
-    User --> MCP
-    User --> Inspector
-    Inspector --> MCP
-    MCP --> MQTT
-    MQTT --> ESP
-    ESP -->|"esp/ack"| MQTT
-    MQTT --> MCP
-    MCP --> DB
-    MCP --> Mail
-    PG --> DB
+    %% Infrastructure Layer
+    subgraph INFRA["🐳 DOCKER COMPOSE INFRASTRUCTURE"]
+        direction LR
+
+        MQTT[("Mosquitto MQTT<br/>:1883")]
+        DB[("PostgreSQL<br/>:5432")]
+        PG["pgAdmin<br/>:5050"]
+        MAIL["Mailpit<br/>SMTP :1025<br/>Inbox :8025"]
+    end
+
+    %% Hardware Layer
+    subgraph HARDWARE["🔌 HARDWARE LAYER"]
+        ESP["ESP32<br/>LED · GPIO 2"]
+    end
+
+    %% Client Connections
+    USER --> MCP
+    INSPECTOR <-->|"MCP Protocol"| MCP
+
+    %% Application Connections
+    MCP <-->|"Publish / Subscribe"| MQTT
+    MCP <-->|"SQL Queries"| DB
+    MCP -->|"Send Email"| MAIL
+
+    %% Hardware Communication
+    MQTT <-->|"esp/light · esp/ack"| ESP
+
+    %% Database Administration
+    PG <-->|"Database Management"| DB
+
+    %% Styling
+    classDef client fill:#1e3a5f,stroke:#60a5fa,color:#ffffff,stroke-width:2px
+    classDef app fill:#164e63,stroke:#22d3ee,color:#ffffff,stroke-width:3px
+    classDef infra fill:#3b2f63,stroke:#a78bfa,color:#ffffff,stroke-width:2px
+    classDef hardware fill:#14532d,stroke:#4ade80,color:#ffffff,stroke-width:2px
+
+    class USER,INSPECTOR client
+    class MCP app
+    class MQTT,DB,PG,MAIL infra
+    class ESP hardware
+
+    style CLIENT fill:#0f172a,stroke:#64748b,stroke-width:1px,color:#ffffff
+    style APP fill:#082f49,stroke:#22d3ee,stroke-width:1px,color:#ffffff
+    style INFRA fill:#1e1b4b,stroke:#a78bfa,stroke-width:1px,color:#ffffff
+    style HARDWARE fill:#052e16,stroke:#4ade80,stroke-width:1px,color:#ffffff
+
 ```
 
 ## MCP Capabilities
